@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stage 2 — Temple Hunt</title>
+  <link href="https://fonts.googleapis.com/css2?family=Almendra:wght@400;700&family=Almendra+Display&family=Cinzel:wght@400;700;900&family=Crimson+Pro:ital,wght@0,300;0,600;1,300&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --gold: #c9a84c;
+      --gold-bright: #f0c040;
+      --gold-dim: #7a5c1e;
+      --stone: #1a1410;
+      --stone-mid: #2e2318;
+      --stone-light: #4a3828;
+      --ember: #c44a1a;
+      --ember-dim: #7a2a0a;
+      --moss: #2d4a1e;
+      --text: #e8d5a0;
+      /* Stage 2 accent — deep mysterious blue-teal */
+      --accent: #2a7a8a;
+      --accent-bright: #4ab8cc;
+      --accent-glow: rgba(42,122,138,0.5);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Cinzel', serif;
+      background: var(--stone);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Deep jungle bg */
+    .bg {
+      position: fixed; inset: 0;
+      background:
+        radial-gradient(ellipse at 30% 60%, rgba(42,122,138,0.1) 0%, transparent 50%),
+        radial-gradient(ellipse at 70% 20%, rgba(45,74,30,0.2) 0%, transparent 45%),
+        radial-gradient(ellipse at 50% 100%, rgba(196,74,26,0.06) 0%, transparent 50%),
+        linear-gradient(180deg, #0d0a06 0%, #1a1410 40%, #2e2318 100%);
+      pointer-events: none; z-index: 0;
+    }
+    .bg::after {
+      content: '';
+      position: absolute; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='500' height='500'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.55' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='500' height='500' filter='url(%23n)' opacity='0.07'/%3E%3C/svg%3E");
+      opacity: 0.8;
+    }
+
+    /* Torches */
+    .torch {
+      position: fixed; font-size: 2rem; z-index: 5;
+      animation: torchFlicker 0.12s ease-in-out infinite alternate;
+      filter: drop-shadow(0 0 14px rgba(196,74,26,0.9));
+    }
+    .torch-tl { top: 24px; left: 24px; }
+    .torch-tr { top: 24px; right: 24px; animation-delay: 0.06s; }
+    @keyframes torchFlicker {
+      0%   { opacity: 0.82; transform: scale(1)    rotate(-2deg); filter: drop-shadow(0 0 10px rgba(196,74,26,0.7)); }
+      100% { opacity: 1;    transform: scale(1.08) rotate(2deg);  filter: drop-shadow(0 0 22px rgba(255,140,50,1)); }
+    }
+    .torch-light {
+      position: fixed; width: 220px; height: 220px;
+      border-radius: 50%; pointer-events: none; z-index: 1;
+      animation: lightPulse 0.12s ease-in-out infinite alternate;
+    }
+    .torch-light.left  { top: -60px; left: -60px;  background: radial-gradient(circle, rgba(196,74,26,0.15) 0%, transparent 70%); }
+    .torch-light.right { top: -60px; right: -60px; background: radial-gradient(circle, rgba(196,74,26,0.15) 0%, transparent 70%); }
+    @keyframes lightPulse {
+      0%   { transform: scale(1);    opacity: 0.7; }
+      100% { transform: scale(1.15); opacity: 1;   }
+    }
+
+    /* Vines */
+    .vines { position: fixed; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; }
+    .vine {
+      position: absolute; width: 2px;
+      background: linear-gradient(to bottom, transparent, #2d4a1e 40%, #1e3214 80%, transparent);
+      opacity: 0.3; animation: vineSway 9s ease-in-out infinite;
+    }
+    .vine:nth-child(1) { left: 3%;   height: 50%; top: -5%;  animation-delay: 0s;   }
+    .vine:nth-child(2) { right: 4%;  height: 55%; top: -8%;  animation-delay: 0.8s; }
+    .vine:nth-child(3) { right: 11%; height: 28%; top: 30%;  animation-delay: 2s;   }
+    @keyframes vineSway {
+      0%,100% { transform: rotate(-2.5deg); }
+      50%      { transform: rotate(2.5deg);  }
+    }
+
+    /* Ember particles */
+    .ember-particle {
+      position: fixed; width: 3px; height: 3px; border-radius: 50%;
+      background: var(--ember); pointer-events: none; z-index: 3;
+      animation: emberRise linear infinite; opacity: 0;
+    }
+    @keyframes emberRise {
+      0%   { transform: translateY(0) translateX(0) scale(1);    opacity: 0;   }
+      15%  { opacity: 0.8; }
+      80%  { opacity: 0.3; }
+      100% { transform: translateY(-80px) translateX(20px) scale(0.3); opacity: 0; }
+    }
+
+    /* Back link */
+    .back-link {
+      position: fixed; top: 18px; left: 70px;
+      font-family: 'Almendra', serif; font-size: 0.72rem;
+      letter-spacing: 0.2em; color: var(--gold-dim);
+      text-decoration: none; text-transform: uppercase; z-index: 50;
+      transition: color 0.3s;
+    }
+    .back-link:hover { color: var(--gold-bright); }
+
+    /* Main */
+    .main {
+      position: relative; z-index: 10; min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 80px 20px 110px; gap: 28px;
+    }
+
+    /* Stage header */
+    .stage-header { text-align: center; animation: fadeInDown 0.8s ease forwards; opacity: 0; }
+    .stage-eyebrow {
+      font-size: 0.7rem; letter-spacing: 0.55em; text-transform: uppercase;
+      color: var(--gold-dim); margin-bottom: 8px;
+    }
+    .stage-icon {
+      font-size: 3.5rem; display: block; margin-bottom: 10px;
+      filter: drop-shadow(0 0 18px var(--accent-glow));
+      animation: iconFloat 4s ease-in-out infinite;
+    }
+    @keyframes iconFloat {
+      0%,100% { transform: translateY(0);    filter: drop-shadow(0 0 14px var(--accent-glow)); }
+      50%      { transform: translateY(-8px); filter: drop-shadow(0 0 28px var(--accent-glow)); }
+    }
+    .stage-title {
+      font-family: 'Almendra Display', serif;
+      font-size: clamp(2rem, 7vw, 3.5rem);
+      color: var(--accent-bright);
+      text-shadow: 0 0 30px var(--accent-glow), 3px 3px 0 rgba(0,0,0,0.6);
+      margin-bottom: 4px;
+    }
+    .stage-subtitle {
+      font-family: 'Crimson Pro', serif; font-style: italic;
+      font-size: 1rem; color: var(--text); opacity: 0.55;
+      letter-spacing: 0.1em;
+    }
+
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translateY(-16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── MAIN CHALLENGE CARD ── */
+    .challenge-card {
+      width: min(720px, 95vw);
+      background: linear-gradient(135deg, #2a1f0e, #1a1208, #2e2318);
+      border: 2px solid var(--gold-dim);
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow:
+        0 0 0 1px #0d0a06,
+        0 0 40px rgba(42,122,138,0.12),
+        0 8px 60px rgba(0,0,0,0.7),
+        inset 0 0 50px rgba(0,0,0,0.4);
+      animation: fadeInDown 0.8s ease 0.2s forwards; opacity: 0;
+      position: relative;
+    }
+
+    /* Corner ornaments */
+    .corner {
+      position: absolute; width: 24px; height: 24px; z-index: 4; opacity: 0.6;
+    }
+    .corner::before, .corner::after { content: ''; position: absolute; background: var(--gold-dim); }
+    .corner::before { width: 100%; height: 2px; top: 0; left: 0; }
+    .corner::after  { width: 2px; height: 100%; top: 0; left: 0; }
+    .corner.tl { top: 8px;    left: 8px;   }
+    .corner.tr { top: 8px;    right: 8px;  transform: scaleX(-1); }
+    .corner.bl { bottom: 8px; left: 8px;   transform: scaleY(-1); }
+    .corner.br { bottom: 8px; right: 8px;  transform: scale(-1);  }
+
+    /* Card top bar */
+    .card-topbar {
+      background: linear-gradient(90deg, rgba(42,122,138,0.15), transparent);
+      border-bottom: 1px solid rgba(201,168,76,0.15);
+      padding: 12px 24px;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 0.65rem; letter-spacing: 0.4em; color: var(--gold-dim); text-transform: uppercase;
+    }
+    .topbar-rune { font-size: 1rem; opacity: 0.4; }
+
+    /* IMAGE SECTION */
+    .image-section {
+      padding: 32px 36px 20px;
+      display: flex; flex-direction: column; align-items: center; gap: 16px;
+    }
+
+    .image-label {
+      font-size: 0.68rem; letter-spacing: 0.45em; text-transform: uppercase;
+      color: var(--accent-bright); opacity: 0.7; align-self: flex-start;
+      border-left: 3px solid var(--accent);
+      padding-left: 10px;
+    }
+
+    /* The dark image container */
+    .artifact-frame {
+      position: relative;
+      border: 2px solid var(--gold-dim);
+      border-radius: 4px;
+      overflow: hidden;
+      box-shadow:
+        0 0 0 1px #0d0a06,
+        0 0 30px rgba(42,122,138,0.2),
+        inset 0 0 20px rgba(0,0,0,0.5);
+      width: 100%; max-width: 400px;
+    }
+
+    /* Mysterious shimmer effect on the image */
+    .artifact-frame::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(
+        135deg,
+        transparent 40%,
+        rgba(42,122,138,0.06) 50%,
+        transparent 60%
+      );
+      background-size: 200% 200%;
+      animation: shimmer 6s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes shimmer {
+      0%,100% { background-position: 0% 0%; opacity: 0.5; }
+      50%      { background-position: 100% 100%; opacity: 1; }
+    }
+
+    .artifact-img {
+      width: 100%; display: block;
+      filter: brightness(0.95);
+      transition: filter 0.5s ease;
+    }
+
+    /* Scan line overlay on image */
+    .artifact-frame .scanlines {
+      position: absolute; inset: 0;
+      background: repeating-linear-gradient(
+        0deg, transparent, transparent 3px,
+        rgba(0,0,0,0.08) 3px, rgba(0,0,0,0.08) 4px
+      );
+      pointer-events: none;
+    }
+
+    .image-caption {
+      font-family: 'Crimson Pro', serif; font-style: italic;
+      font-size: 0.88rem; color: var(--text); opacity: 0.5;
+      text-align: center; letter-spacing: 0.05em;
+    }
+
+    /* Divider */
+    .rune-divider {
+      display: flex; align-items: center; gap: 12px;
+      margin: 4px 36px 0; opacity: 0.4;
+    }
+    .rune-divider::before, .rune-divider::after {
+      content: ''; flex: 1; height: 1px;
+    }
+    .rune-divider::before { background: linear-gradient(to right, transparent, var(--gold-dim)); }
+    .rune-divider::after  { background: linear-gradient(to left,  transparent, var(--gold-dim)); }
+    .rune-symbols { font-size: 0.65rem; letter-spacing: 0.4em; color: var(--gold-dim); white-space: nowrap; }
+
+    /* HINT SECTION */
+    .hint-section {
+      padding: 20px 36px 32px;
+    }
+
+    .challenge-desc {
+      font-family: 'Crimson Pro', serif;
+      font-size: clamp(0.95rem, 2vw, 1.1rem);
+      line-height: 1.9; color: var(--text); opacity: 0.82;
+      margin-bottom: 20px;
+    }
+    .challenge-desc strong { color: var(--gold-bright); font-style: normal; font-weight: 600; }
+
+    /* Step-by-step hint cards */
+    .hint-steps {
+      display: none;
+      flex-direction: column; gap: 10px;
+      margin-top: 4px;
+    }
+    .hint-steps.visible { display: flex; }
+
+    .hint-step {
+      display: flex; align-items: flex-start; gap: 14px;
+      background: rgba(42,122,138,0.07);
+      border: 1px solid rgba(42,122,138,0.2);
+      border-radius: 4px; padding: 14px 16px;
+      animation: fadeInDown 0.4s ease forwards; opacity: 0;
+    }
+    .hint-step:nth-child(1) { animation-delay: 0s; }
+    .hint-step:nth-child(2) { animation-delay: 0.1s; }
+    .hint-step:nth-child(3) { animation-delay: 0.2s; }
+    .hint-step:nth-child(4) { animation-delay: 0.3s; }
+
+    .step-num {
+      font-family: 'Cinzel', serif; font-weight: 700;
+      font-size: 0.75rem; color: var(--accent-bright);
+      background: rgba(42,122,138,0.15);
+      border: 1px solid var(--accent);
+      border-radius: 3px;
+      min-width: 26px; height: 26px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-top: 1px;
+    }
+    .step-text {
+      font-family: 'Crimson Pro', serif; font-size: 0.95rem;
+      line-height: 1.6; color: var(--text); opacity: 0.85;
+    }
+    .step-text b { color: var(--gold-bright); font-weight: 600; }
+
+    .hint-toggle {
+      font-family: 'Cinzel', serif; font-size: 0.7rem;
+      letter-spacing: 0.3em; text-transform: uppercase;
+      background: none;
+      border: 1px solid rgba(42,122,138,0.4);
+      color: var(--accent-bright); opacity: 0.7;
+      padding: 9px 20px; border-radius: 3px;
+      cursor: pointer; transition: all 0.3s; margin-bottom: 14px;
+    }
+    .hint-toggle:hover { opacity: 1; border-color: var(--accent-bright); background: rgba(42,122,138,0.1); }
+
+    /* ── ANSWER STONE ── */
+    .answer-stone {
+      width: min(720px, 95vw);
+      background: linear-gradient(135deg, #2a1f0e, #1a1208);
+      border: 2px solid var(--gold-dim);
+      border-radius: 6px; padding: 28px 36px;
+      box-shadow: 0 0 0 1px #0d0a06, 0 0 30px rgba(42,122,138,0.08), inset 0 0 30px rgba(0,0,0,0.4);
+      position: relative;
+      animation: fadeInDown 0.8s ease 0.5s forwards; opacity: 0;
+    }
+
+    .answer-header {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 18px;
+    }
+    .stage-chip {
+      background: rgba(42,122,138,0.2); color: var(--accent-bright);
+      font-family: 'Cinzel', serif; font-size: 0.6rem; font-weight: 700;
+      letter-spacing: 0.25em; text-transform: uppercase;
+      padding: 4px 10px; border-radius: 2px;
+      border: 1px solid rgba(42,122,138,0.4);
+    }
+    .answer-title {
+      font-family: 'Almendra Display', serif;
+      color: var(--gold-bright); font-size: 1.05rem; letter-spacing: 0.06em;
+    }
+    .answer-label {
+      font-family: 'Cinzel', serif; font-size: 0.65rem;
+      letter-spacing: 0.4em; text-transform: uppercase;
+      color: var(--gold-dim); margin-bottom: 10px;
+    }
+    .answer-row { display: flex; gap: 10px; }
+    .answer-input {
+      flex: 1; padding: 16px 20px;
+      font-family: 'Cinzel', serif; font-size: 1.2rem;
+      letter-spacing: 0.35em;
+      background: rgba(0,0,0,0.4);
+      border: 2px solid var(--gold-dim); border-radius: 4px;
+      color: var(--gold-bright); text-align: center;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+    .answer-input:focus {
+      outline: none; border-color: var(--gold);
+      box-shadow: 0 0 20px rgba(201,168,76,0.2), inset 0 0 10px rgba(201,168,76,0.05);
+    }
+    .answer-input::placeholder { color: #4a3828; letter-spacing: 0.2em; }
+    .submit-btn {
+      font-family: 'Cinzel', serif; font-weight: 700;
+      letter-spacing: 0.2em; text-transform: uppercase;
+      background: linear-gradient(135deg, #1a4a54, var(--accent));
+      border: 1px solid var(--accent); color: var(--text);
+      padding: 16px 24px; border-radius: 4px;
+      cursor: pointer; font-size: 0.8rem;
+      transition: all 0.3s; white-space: nowrap;
+      box-shadow: 0 0 12px rgba(42,122,138,0.3);
+    }
+    .submit-btn:hover {
+      background: linear-gradient(135deg, var(--accent), var(--accent-bright));
+      box-shadow: 0 0 24px rgba(42,122,138,0.6); transform: translateY(-1px);
+    }
+    .feedback {
+      margin-top: 12px; font-family: 'Crimson Pro', serif;
+      font-style: italic; font-size: 0.95rem; min-height: 22px;
+    }
+    .feedback.error   { color: #d44a1a; }
+    .feedback.success { color: #7dc96e; }
+
+    /* ── SUCCESS OVERLAY ── */
+    .success-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.93); z-index: 200;
+      align-items: center; justify-content: center;
+      flex-direction: column; text-align: center; padding: 40px;
+    }
+    .success-overlay.active { display: flex; }
+    .success-icon {
+      font-size: 5rem; margin-bottom: 16px;
+      animation: successBounce 0.6s cubic-bezier(0.175,0.885,0.32,1.275);
+      filter: drop-shadow(0 0 24px rgba(201,168,76,0.7));
+    }
+    @keyframes successBounce {
+      0%  { transform: scale(0) rotate(-10deg); }
+      70% { transform: scale(1.2) rotate(3deg);  }
+      100%{ transform: scale(1)  rotate(0deg);   }
+    }
+    .success-title {
+      font-family: 'Almendra Display', serif;
+      font-size: clamp(2rem, 6vw, 3.5rem);
+      color: var(--gold-bright);
+      text-shadow: 0 0 40px rgba(201,168,76,0.7); margin-bottom: 10px;
+    }
+    .success-msg {
+      font-family: 'Crimson Pro', serif; font-style: italic;
+      font-size: 1.1rem; color: var(--text); opacity: 0.8;
+      max-width: 440px; margin-bottom: 30px; line-height: 1.8;
+    }
+    .code-wrap { margin-bottom: 32px; }
+    .code-label {
+      font-family: 'Cinzel', serif; font-size: 0.65rem;
+      letter-spacing: 0.45em; text-transform: uppercase;
+      color: var(--gold-dim); margin-bottom: 10px;
+    }
+    .unlock-code {
+      font-family: 'Almendra Display', serif;
+      font-size: clamp(2rem, 7vw, 3rem); color: var(--gold-bright);
+      background: rgba(201,168,76,0.07); border: 2px solid var(--gold);
+      border-radius: 6px; padding: 18px 52px; letter-spacing: 0.35em;
+      box-shadow: 0 0 40px rgba(201,168,76,0.25), inset 0 0 20px rgba(201,168,76,0.05);
+    }
+    .back-hub-btn {
+      font-family: 'Cinzel', serif; font-weight: 700;
+      letter-spacing: 0.25em; text-transform: uppercase;
+      background: transparent; border: 2px solid var(--gold);
+      color: var(--gold-bright); padding: 14px 40px; border-radius: 4px;
+      cursor: pointer; font-size: 0.85rem; text-decoration: none;
+      transition: all 0.3s;
+    }
+    .back-hub-btn:hover { background: var(--gold); color: var(--stone); }
+
+    /* Confetti */
+    .confetti-piece {
+      position: fixed; border-radius: 2px;
+      animation: confettiFall linear forwards; z-index: 201; pointer-events: none;
+    }
+    @keyframes confettiFall {
+      0%   { transform: translateY(-10px) rotate(0deg);   opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+
+    /* Marquee */
+    .marquee-wrap {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(13,10,6,0.97);
+      border-top: 1px solid var(--ember-dim);
+      overflow: hidden; z-index: 10; padding: 7px 0;
+    }
+    .marquee {
+      display: flex; white-space: nowrap;
+      animation: marquee 30s linear infinite;
+      font-size: 0.68rem; letter-spacing: 0.3em;
+      color: var(--ember-dim); font-family: 'Cinzel', serif;
+    }
+    .marquee span { padding: 0 48px; }
+    @keyframes marquee {
+      from { transform: translateX(0); }
+      to   { transform: translateX(-50%); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bg"></div>
+  <div class="torch-light left"></div>
+  <div class="torch-light right"></div>
+  <div class="torch torch-tl">🔥</div>
+  <div class="torch torch-tr">🔥</div>
+  <div class="vines">
+    <div class="vine"></div>
+    <div class="vine"></div>
+    <div class="vine"></div>
+  </div>
+
+  <a href="index.html" class="back-link">🏛 Temple Map</a>
+
+  <div class="main">
+
+    <!-- STAGE HEADER -->
+    <div class="stage-header">
+      <div class="stage-eyebrow">Temple Hunt · Stage II of X</div>
+      <span class="stage-icon">👁️</span>
+      <h1 class="stage-title">The Blind Oracle</h1>
+      <p class="stage-subtitle">What is hidden in darkness, light shall reveal.</p>
+    </div>
+
+    <!-- CHALLENGE CARD -->
+    <div class="challenge-card">
+      <div class="corner tl"></div>
+      <div class="corner tr"></div>
+      <div class="corner bl"></div>
+      <div class="corner br"></div>
+
+      <div class="card-topbar">
+        <span class="topbar-rune">𓂀</span>
+        <span>Ancient Artifact · Recovered from the Vault</span>
+        <span class="topbar-rune">𓆙</span>
+      </div>
+
+      <div class="image-section">
+        <div class="image-label">⚑ The Oracle's Inscription</div>
+
+        <div class="artifact-frame">
+          <img src="black.png" alt="The Oracle's Inscription" class="artifact-img">
+          <div class="scanlines"></div>
+        </div>
+
+        <p class="image-caption">
+          The ancient inscription lies dormant — shrouded in the darkness of centuries.
+        </p>
+      </div>
+
+      <div class="rune-divider">
+        <span class="rune-symbols">◆ ᚱ ᚢ ᚾ ◆</span>
+      </div>
+
+      <div class="hint-section">
+        <p class="challenge-desc">
+          The Oracle left her message carved within this artifact — but time and shadow have
+          buried it from plain sight. <strong>The code is there.</strong> You simply need
+          the right tools to bring it into the light.
+        </p>
+
+        <button class="hint-toggle" id="hintToggle" onclick="toggleHint()">
+          🕯 Consult the Oracle
+        </button>
+
+        <div class="hint-steps" id="hintSteps">
+          <div class="hint-step">
+            <div class="step-text" style="font-style:italic; text-align:center; line-height:2; font-size:1rem;">
+              "I am carved upon the stone, yet no eye can read me.<br>
+              I hide not in shadow — <em>I am made of it.</em><br>
+              To find what I conceal, do not look harder.<br>
+              Look <em>brighter.</em>"
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANSWER STONE -->
+    <div class="answer-stone">
+      <div class="corner tl"></div>
+      <div class="corner tr"></div>
+      <div class="corner bl"></div>
+      <div class="corner br"></div>
+
+      <div class="answer-header">
+        <div class="stage-chip">Stage 2 of 10</div>
+        <div class="answer-title">Inscribe What the Light Reveals</div>
+      </div>
+
+      <div class="answer-label">Hidden Inscription</div>
+      <div class="answer-row">
+        <input type="text" class="answer-input" id="answerInput"
+               placeholder="· · · ·" autocomplete="off" maxlength="10">
+        <button class="submit-btn" onclick="checkAnswer()">Inscribe ▶</button>
+      </div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+
+  </div>
+
+  <!-- Marquee -->
+  <div class="marquee-wrap">
+    <div class="marquee">
+      <span>𓂀 STAGE II: THE BLIND ORACLE ◆ WHAT IS HIDDEN IN DARKNESS, LIGHT SHALL REVEAL ◆ TEMPLE HUNT ◆ SEEK THE INSCRIPTION ◆</span>
+      <span>𓂀 STAGE II: THE BLIND ORACLE ◆ WHAT IS HIDDEN IN DARKNESS, LIGHT SHALL REVEAL ◆ TEMPLE HUNT ◆ SEEK THE INSCRIPTION ◆</span>
+    </div>
+  </div>
+
+  <!-- Success Overlay -->
+  <div class="success-overlay" id="successOverlay">
+    <div class="success-icon">👁️</div>
+    <h2 class="success-title">The Oracle Speaks!</h2>
+    <p class="success-msg">
+      You dragged light into the darkness and found what was hidden.<br>
+      The Oracle grants you passage.
+    </p>
+    <a href="stage3.html" class="back-hub-btn" onclick="markComplete()" style="margin-bottom:16px;">Proceed to Stage 3 →</a>
+    <a href="index.html" onclick="markComplete()" style="font-family:'Cinzel',serif;font-size:0.7rem;letter-spacing:0.3em;color:var(--gold-dim);text-decoration:none;text-transform:uppercase;margin-top:4px;transition:color 0.3s;" onmouseover="this.style.color='var(--gold-bright)'" onmouseout="this.style.color='var(--gold-dim)'">← Return to Temple Map</a>
+  </div>
+
+<script>
+    const STAGE_INDEX  = 1;
+    const CORRECT_ANSWER = '4430';
+    const STORAGE_KEY    = 'templeHunt_progress';
+
+    function toggleHint() {
+      const steps   = document.getElementById('hintSteps');
+      const toggle  = document.getElementById('hintToggle');
+      const visible = steps.classList.toggle('visible');
+      toggle.textContent = visible ? '🕯 Silence the Oracle' : '🕯 Consult the Oracle';
+    }
+
+    function checkAnswer() {
+      const input    = document.getElementById('answerInput').value.trim();
+      const feedback = document.getElementById('feedback');
+
+      if (input === CORRECT_ANSWER) {
+        feedback.textContent = '';
+        launchConfetti();
+        // The overlay is now triggered directly without looking for a missing 'unlockCode' element
+        setTimeout(() => {
+          document.getElementById('successOverlay').classList.add('active');
+        }, 350);
+      } else {
+        feedback.className = 'feedback error';
+        feedback.textContent = '⚠ The Oracle remains silent. That inscription is not correct.';
+        document.getElementById('answerInput').style.borderColor = '#d44a1a';
+        setTimeout(() => {
+          document.getElementById('answerInput').style.borderColor = '';
+          feedback.textContent = '';
+        }, 2800);
+      }
+    }
+
+    function markComplete() {
+      try {
+        const current = parseInt(localStorage.getItem(STORAGE_KEY) || '0');
+        if (current <= STAGE_INDEX) localStorage.setItem(STORAGE_KEY, STAGE_INDEX + 1);
+      } catch {}
+    }
+
+    function launchConfetti() {
+      const colors = ['#f0c040','#4ab8cc','#c9a84c','#e8d5a0','#2a7a8a','#c44a1a'];
+      for (let i = 0; i < 70; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti-piece';
+        el.style.left = Math.random() * 100 + 'vw';
+        el.style.background = colors[Math.floor(Math.random() * colors.length)];
+        el.style.animationDuration = (Math.random() * 2.5 + 1.5) + 's';
+        el.style.animationDelay    = (Math.random() * 0.6) + 's';
+        el.style.width  = (Math.random() * 9 + 4) + 'px';
+        el.style.height = (Math.random() * 9 + 4) + 'px';
+        el.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 5000);
+      }
+    }
+
+    function spawnEmbers() {
+      [{ left: '3%', top: '24px' }, { left: '96%', top: '24px' }].forEach(pos => {
+        for (let i = 0; i < 6; i++) {
+          const e = document.createElement('div');
+          e.className = 'ember-particle';
+          e.style.left = pos.left; e.style.top = pos.top;
+          e.style.animationDuration = (Math.random() * 2 + 1.5) + 's';
+          e.style.animationDelay    = (Math.random() * 3) + 's';
+          e.style.width = e.style.height = (Math.random() * 3 + 1.5) + 'px';
+          document.body.appendChild(e);
+        }
+      });
+    }
+
+    document.getElementById('answerInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') checkAnswer();
+    });
+
+    spawnEmbers();
+  </script>
+</body>
+</html>

@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stage 1 — Temple Hunt</title>
+  <link href="https://fonts.googleapis.com/css2?family=Almendra:wght@400;700&family=Almendra+Display&family=Crimson+Pro:ital,wght@0,300;0,600;1,300&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --gold: #c9a84c;
+      --gold-bright: #f0c040;
+      --gold-dim: #7a5c1e;
+      --stone: #1a1410;
+      --stone-mid: #2e2318;
+      --stone-light: #4a3828;
+      --ember: #c44a1a;
+      --text: #e8d5a0;
+
+      /* ── PER-STAGE ACCENT — change this for each stage ── */
+      --accent: #c9a84c;
+      --accent-glow: rgba(201, 168, 76, 0.4);
+      --stage-bg-from: #1a1410;
+      --stage-bg-to: #2e2318;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Crimson Pro', serif;
+      background: linear-gradient(160deg, var(--stage-bg-from), var(--stage-bg-to));
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Stone texture */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.07'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Back link */
+    .back-link {
+      position: fixed;
+      top: 20px; left: 24px;
+      font-family: 'Almendra', serif;
+      font-size: 0.8rem;
+      letter-spacing: 0.2em;
+      color: var(--gold-dim);
+      text-decoration: none;
+      text-transform: uppercase;
+      z-index: 50;
+      transition: color 0.3s;
+    }
+    .back-link:hover { color: var(--gold-bright); }
+
+    .main {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 80px 20px 100px;
+    }
+
+    /* Stage header */
+    .stage-badge {
+      font-size: 0.75rem;
+      letter-spacing: 0.5em;
+      text-transform: uppercase;
+      color: var(--gold-dim);
+      margin-bottom: 8px;
+      animation: fadeIn 0.8s ease forwards;
+    }
+
+    .stage-icon {
+      font-size: 4rem;
+      margin-bottom: 12px;
+      filter: drop-shadow(0 0 16px var(--accent-glow));
+      animation: iconPulse 3s ease-in-out infinite;
+    }
+    @keyframes iconPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); filter: drop-shadow(0 0 28px var(--accent-glow)); }
+    }
+
+    .stage-title {
+      font-family: 'Almendra Display', serif;
+      font-size: clamp(2rem, 7vw, 4rem);
+      color: var(--accent);
+      text-shadow: 0 0 30px var(--accent-glow), 3px 3px 0 rgba(0,0,0,0.5);
+      text-align: center;
+      margin-bottom: 8px;
+      animation: fadeIn 0.8s ease 0.2s forwards;
+      opacity: 0;
+    }
+
+    .divider {
+      margin: 20px auto;
+      width: 180px;
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--accent), transparent);
+      position: relative;
+    }
+    .divider::before {
+      content: '◆';
+      position: absolute;
+      left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+      color: var(--accent);
+      font-size: 0.6rem;
+      background: var(--stone-mid);
+      padding: 0 8px;
+    }
+
+    /* Challenge card */
+    .challenge-card {
+      background: rgba(46, 35, 24, 0.9);
+      border: 2px solid var(--accent);
+      border-radius: 12px;
+      padding: 36px;
+      max-width: 680px;
+      width: 100%;
+      box-shadow: 0 0 40px var(--accent-glow), inset 0 0 30px rgba(0,0,0,0.3);
+      margin-bottom: 28px;
+      animation: fadeIn 0.8s ease 0.4s forwards;
+      opacity: 0;
+    }
+
+    .challenge-type {
+      font-size: 0.7rem;
+      letter-spacing: 0.4em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 16px;
+      border-left: 3px solid var(--accent);
+      padding-left: 12px;
+    }
+
+    .challenge-text {
+      font-size: clamp(1rem, 2.5vw, 1.25rem);
+      line-height: 1.9;
+      color: var(--text);
+      margin-bottom: 20px;
+    }
+
+    /* For image challenges */
+    .challenge-image {
+      width: 100%;
+      border-radius: 8px;
+      border: 2px solid var(--gold-dim);
+      margin: 16px 0;
+      display: none; /* show by removing this */
+    }
+
+    /* For table challenges (like the Aladdin example) */
+    .challenge-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+    }
+    .challenge-table th, .challenge-table td {
+      border: 1px solid var(--gold-dim);
+      padding: 10px 14px;
+      text-align: center;
+      font-size: 0.95rem;
+    }
+    .challenge-table th {
+      background: rgba(201,168,76,0.1);
+      color: var(--gold-bright);
+      font-family: 'Almendra', serif;
+      letter-spacing: 0.1em;
+    }
+
+    /* Hint section */
+    .hint-toggle {
+      font-family: 'Almendra', serif;
+      font-size: 0.8rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      background: none;
+      border: 1px solid var(--gold-dim);
+      color: var(--gold-dim);
+      padding: 8px 20px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.3s;
+      margin-bottom: 12px;
+    }
+    .hint-toggle:hover { border-color: var(--gold); color: var(--gold); }
+
+    .hint-text {
+      display: none;
+      font-style: italic;
+      font-size: 0.95rem;
+      color: var(--gold-dim);
+      background: rgba(201,168,76,0.06);
+      border-radius: 6px;
+      padding: 14px 18px;
+      border-left: 3px solid var(--gold-dim);
+      margin-top: 8px;
+    }
+    .hint-text.visible { display: block; }
+
+    /* Answer form */
+    .answer-section {
+      max-width: 680px;
+      width: 100%;
+      animation: fadeIn 0.8s ease 0.6s forwards;
+      opacity: 0;
+    }
+
+    .answer-label {
+      font-size: 0.75rem;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--gold-dim);
+      margin-bottom: 10px;
+    }
+
+    .answer-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .answer-input {
+      flex: 1;
+      padding: 16px 20px;
+      font-family: 'Almendra', serif;
+      font-size: 1rem;
+      letter-spacing: 0.15em;
+      background: rgba(255,255,255,0.06);
+      border: 2px solid var(--gold-dim);
+      border-radius: 8px;
+      color: var(--text);
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+    .answer-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 16px var(--accent-glow);
+    }
+    .answer-input::placeholder { opacity: 0.4; }
+
+    .submit-btn {
+      font-family: 'Almendra', serif;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      background: var(--gold-dim);
+      border: none;
+      color: var(--text);
+      padding: 16px 28px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.3s;
+      white-space: nowrap;
+    }
+    .submit-btn:hover { background: var(--accent); color: var(--stone); transform: translateY(-1px); }
+
+    .feedback {
+      margin-top: 14px;
+      font-size: 0.95rem;
+      min-height: 24px;
+    }
+    .feedback.error { color: #ff6b5b; }
+    .feedback.success { color: #7dc96e; }
+
+    /* Success overlay */
+    .success-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.92);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      text-align: center;
+      padding: 40px;
+    }
+    .success-overlay.active { display: flex; }
+
+    .success-icon { font-size: 5rem; margin-bottom: 20px; animation: successBounce 0.6s ease; }
+    @keyframes successBounce {
+      0% { transform: scale(0); } 70% { transform: scale(1.2); } 100% { transform: scale(1); }
+    }
+    .success-title {
+      font-family: 'Almendra Display', serif;
+      font-size: clamp(2rem, 6vw, 3.5rem);
+      color: var(--gold-bright);
+      text-shadow: 0 0 40px rgba(201,168,76,0.6);
+      margin-bottom: 12px;
+    }
+    .success-msg {
+      font-style: italic;
+      font-size: 1.1rem;
+      color: var(--text);
+      opacity: 0.8;
+      max-width: 440px;
+      margin-bottom: 36px;
+      line-height: 1.7;
+    }
+    .success-code {
+      font-family: 'Almendra Display', serif;
+      font-size: 2rem;
+      color: var(--gold-bright);
+      background: rgba(201,168,76,0.1);
+      border: 2px solid var(--gold);
+      border-radius: 10px;
+      padding: 16px 40px;
+      letter-spacing: 0.3em;
+      margin-bottom: 36px;
+      box-shadow: 0 0 30px rgba(201,168,76,0.3);
+    }
+    .code-label {
+      font-size: 0.7rem;
+      letter-spacing: 0.4em;
+      text-transform: uppercase;
+      color: var(--gold-dim);
+      margin-bottom: 8px;
+    }
+    .back-hub-btn {
+      font-family: 'Almendra', serif;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      background: transparent;
+      border: 2px solid var(--gold);
+      color: var(--gold-bright);
+      padding: 14px 40px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+      text-decoration: none;
+      transition: all 0.3s;
+    }
+    .back-hub-btn:hover { background: var(--gold); color: var(--stone); }
+
+    /* Confetti particles */
+    .confetti-piece {
+      position: fixed;
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      animation: confettiFall linear forwards;
+      z-index: 201;
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Marquee */
+    .marquee-wrap {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: rgba(26,20,16,0.95);
+      border-top: 1px solid var(--gold-dim);
+      overflow: hidden;
+      z-index: 10;
+      padding: 8px 0;
+    }
+    .marquee {
+      display: flex;
+      white-space: nowrap;
+      animation: marquee 30s linear infinite;
+      font-size: 0.75rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--gold-dim);
+    }
+    .marquee span { padding: 0 40px; }
+    @keyframes marquee {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+  </style>
+</head>
+<body>
+
+  <a href="index.html" class="back-link">← Temple Map</a>
+
+  <div class="main">
+    <div class="stage-badge">Temple Hunt · Stage 1 of 10</div>
+    <div class="stage-icon">🗺️</div>
+    <h1 class="stage-title">The First Map</h1>
+    <div class="divider"></div>
+
+    <!-- ── CHALLENGE CARD — Edit content here ── -->
+    <div class="challenge-card">
+      <div class="challenge-type">🔍 Riddle Challenge</div>
+
+      <p class="challenge-text">
+        <!-- YOUR CHALLENGE TEXT GOES HERE -->
+        I speak without a mouth and hear without ears. I have no body, but I come alive with the wind.
+        Find me where voices go to hide, and whisper my name to pass through this gate.
+      </p>
+
+      <!-- Optional: image
+      <img src="./images/stage1.jpg" alt="Clue" class="challenge-image" style="display:block">
+      -->
+
+      <!-- Optional: table (like the Aladdin example)
+      <table class="challenge-table">
+        <tr><th>Item</th><th>Number</th></tr>
+        <tr><td>...</td><td>...</td></tr>
+      </table>
+      -->
+
+      <!-- Hint -->
+      <button class="hint-toggle" onclick="toggleHint()">🕯 Reveal a Hint</button>
+      <div class="hint-text" id="hint">
+        Think about what bounces back when you call into an empty canyon...
+      </div>
+    </div>
+    <!-- ── END CHALLENGE CARD ── -->
+
+    <!-- Answer form -->
+    <div class="answer-section">
+      <div class="answer-label">Your Answer</div>
+      <div class="answer-row">
+        <input type="text" class="answer-input" id="answerInput" placeholder="Type your answer..." autocomplete="off">
+        <button class="submit-btn" onclick="checkAnswer()">Submit ▶</button>
+      </div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+  </div>
+
+  <!-- Marquee -->
+  <div class="marquee-wrap">
+    <div class="marquee">
+      <span>⚑ Stage 1: The First Map ◆ Temple Hunt ◆ Find the Path ◆ Solve to Continue ◆</span>
+      <span>⚑ Stage 1: The First Map ◆ Temple Hunt ◆ Find the Path ◆ Solve to Continue ◆</span>
+    </div>
+  </div>
+
+  <!-- Success overlay -->
+  <div class="success-overlay" id="successOverlay">
+    <div class="success-icon">🏆</div>
+    <h2 class="success-title">Stage Clear!</h2>
+    <p class="success-msg">
+      The gate opens. You've proven yourself worthy of the next trial.
+      Use the code below to unlock Stage 2 on the Temple Map.
+    </p>
+    <div>
+      <div class="code-label">Your Unlock Code</div>
+      <div class="success-code" id="unlockCode">XXXXXX</div>
+    </div>
+    <a href="index.html" class="back-hub-btn" onclick="markComplete()">Return to Temple Map →</a>
+  </div>
+
+  <script>
+    // ─────────────────────────────────────────
+    // STAGE CONFIG — Edit these values
+    // ─────────────────────────────────────────
+    const STAGE_INDEX = 0; // 0-based index (Stage 1 = 0, Stage 2 = 1, etc.)
+    const CORRECT_ANSWER = 'echo'; // lowercase answer for THIS challenge
+    const UNLOCK_CODE = 'JUNGLE'; // code players take to unlock next stage on hub
+
+    const STORAGE_KEY = 'templeHunt_progress';
+
+    function checkAnswer() {
+      const input = document.getElementById('answerInput').value.trim().toLowerCase();
+      const feedback = document.getElementById('feedback');
+
+      if (input === CORRECT_ANSWER) {
+        feedback.textContent = '';
+        launchConfetti();
+        setTimeout(() => {
+          document.getElementById('unlockCode').textContent = UNLOCK_CODE;
+          document.getElementById('successOverlay').classList.add('active');
+        }, 400);
+      } else {
+        feedback.className = 'feedback error';
+        feedback.textContent = '⚠ The temple resists. That answer is not correct.';
+        document.getElementById('answerInput').style.borderColor = '#ff6b5b';
+        setTimeout(() => {
+          document.getElementById('answerInput').style.borderColor = '';
+          feedback.textContent = '';
+        }, 2500);
+      }
+    }
+
+    function markComplete() {
+      try {
+        const current = parseInt(localStorage.getItem(STORAGE_KEY) || '0');
+        if (current <= STAGE_INDEX) {
+          localStorage.setItem(STORAGE_KEY, STAGE_INDEX + 1);
+        }
+      } catch {}
+    }
+
+    function toggleHint() {
+      const hint = document.getElementById('hint');
+      hint.classList.toggle('visible');
+    }
+
+    function launchConfetti() {
+      const colors = ['#f0c040', '#c44a1a', '#2d4a1e', '#c9a84c', '#e8d5a0'];
+      for (let i = 0; i < 60; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti-piece';
+        el.style.left = Math.random() * 100 + 'vw';
+        el.style.background = colors[Math.floor(Math.random() * colors.length)];
+        el.style.animationDuration = (Math.random() * 2 + 1.5) + 's';
+        el.style.animationDelay = (Math.random() * 0.5) + 's';
+        el.style.width = el.style.height = (Math.random() * 8 + 4) + 'px';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 4000);
+      }
+    }
+
+    document.getElementById('answerInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') checkAnswer();
+    });
+  </script>
+</body>
+</html>

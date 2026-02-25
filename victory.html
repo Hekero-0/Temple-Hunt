@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Victory — Temple Hunt</title>
+  <link href="https://fonts.googleapis.com/css2?family=Almendra:wght@400;700&family=Almendra+Display&family=Crimson+Pro:ital,wght@0,300;0,600;1,300&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --gold: #c9a84c;
+      --gold-bright: #f0c040;
+      --gold-dim: #7a5c1e;
+      --stone: #1a1410;
+      --stone-mid: #2e2318;
+      --stone-light: #4a3828;
+      --ember: #c44a1a;
+      --text: #e8d5a0;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Crimson Pro', serif;
+      background: var(--stone);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23n)' opacity='0.08'/%3E%3C/svg%3E");
+      pointer-events: none;
+    }
+
+    /* Gold rays radiating from center */
+    .rays {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background: conic-gradient(
+        from 0deg at 50% 50%,
+        transparent 0deg,
+        rgba(201,168,76,0.03) 10deg,
+        transparent 20deg,
+        rgba(201,168,76,0.03) 30deg,
+        transparent 40deg,
+        rgba(201,168,76,0.03) 50deg,
+        transparent 60deg,
+        rgba(201,168,76,0.03) 70deg,
+        transparent 80deg,
+        rgba(201,168,76,0.03) 90deg,
+        transparent 100deg,
+        rgba(201,168,76,0.03) 110deg,
+        transparent 120deg,
+        rgba(201,168,76,0.03) 130deg,
+        transparent 140deg,
+        rgba(201,168,76,0.03) 150deg,
+        transparent 160deg,
+        rgba(201,168,76,0.03) 170deg,
+        transparent 180deg,
+        rgba(201,168,76,0.03) 190deg,
+        transparent 200deg,
+        rgba(201,168,76,0.03) 210deg,
+        transparent 220deg,
+        rgba(201,168,76,0.03) 230deg,
+        transparent 240deg,
+        rgba(201,168,76,0.03) 250deg,
+        transparent 260deg,
+        rgba(201,168,76,0.03) 270deg,
+        transparent 280deg,
+        rgba(201,168,76,0.03) 290deg,
+        transparent 300deg,
+        rgba(201,168,76,0.03) 310deg,
+        transparent 320deg,
+        rgba(201,168,76,0.03) 330deg,
+        transparent 340deg,
+        rgba(201,168,76,0.03) 350deg,
+        transparent 360deg
+      );
+      animation: raysRotate 40s linear infinite;
+    }
+    @keyframes raysRotate { to { transform: rotate(360deg); } }
+
+    /* Center glow */
+    .center-glow {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 50%, rgba(201,168,76,0.12) 0%, transparent 65%);
+      pointer-events: none;
+      z-index: 0;
+      animation: glowPulse 4s ease-in-out infinite;
+    }
+    @keyframes glowPulse {
+      0%, 100% { opacity: 0.6; }
+      50% { opacity: 1; }
+    }
+
+    .main {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 60px 30px;
+      max-width: 700px;
+      width: 100%;
+    }
+
+    .trophy {
+      font-size: 6rem;
+      margin-bottom: 16px;
+      animation: trophyReveal 1s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+      filter: drop-shadow(0 0 30px rgba(201,168,76,0.7));
+    }
+    @keyframes trophyReveal {
+      0% { transform: scale(0) rotate(-20deg); opacity: 0; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .victory-eyebrow {
+      font-size: 0.8rem;
+      letter-spacing: 0.6em;
+      text-transform: uppercase;
+      color: var(--gold-dim);
+      margin-bottom: 12px;
+      animation: fadeInUp 1s ease 0.4s forwards;
+      opacity: 0;
+    }
+
+    .victory-title {
+      font-family: 'Almendra Display', serif;
+      font-size: clamp(3rem, 10vw, 6.5rem);
+      color: var(--gold-bright);
+      line-height: 0.9;
+      text-shadow:
+        0 0 40px rgba(201,168,76,0.7),
+        0 0 100px rgba(201,168,76,0.3),
+        4px 4px 0 var(--gold-dim),
+        8px 8px 0 rgba(0,0,0,0.4);
+      margin-bottom: 8px;
+      animation: fadeInUp 1s ease 0.5s forwards;
+      opacity: 0;
+    }
+
+    .victory-sub {
+      font-family: 'Almendra Display', serif;
+      font-size: clamp(1.5rem, 5vw, 3rem);
+      color: var(--ember);
+      text-shadow: 0 0 20px rgba(196,74,26,0.5);
+      margin-bottom: 24px;
+      animation: fadeInUp 1s ease 0.65s forwards;
+      opacity: 0;
+    }
+
+    .divider {
+      margin: 24px auto;
+      width: 200px;
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--gold), transparent);
+      position: relative;
+      animation: fadeInUp 1s ease 0.75s forwards;
+      opacity: 0;
+    }
+    .divider::before {
+      content: '◆';
+      position: absolute;
+      left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+      color: var(--gold);
+      font-size: 0.7rem;
+      background: var(--stone);
+      padding: 0 8px;
+    }
+
+    .victory-message {
+      font-size: clamp(1rem, 2.5vw, 1.2rem);
+      line-height: 1.9;
+      font-style: italic;
+      color: var(--text);
+      opacity: 0.85;
+      max-width: 520px;
+      margin: 0 auto 32px;
+      animation: fadeInUp 1s ease 0.85s forwards;
+    }
+    .victory-message b { font-style: normal; color: var(--gold-bright); }
+
+    /* Secret message box */
+    .secret-box {
+      background: rgba(46,35,24,0.9);
+      border: 2px solid var(--gold);
+      border-radius: 12px;
+      padding: 30px;
+      margin: 0 auto 36px;
+      max-width: 520px;
+      box-shadow: 0 0 50px rgba(201,168,76,0.2), inset 0 0 30px rgba(0,0,0,0.3);
+      animation: fadeInUp 1s ease 1s forwards;
+      opacity: 0;
+    }
+    .secret-label {
+      font-size: 0.7rem;
+      letter-spacing: 0.5em;
+      text-transform: uppercase;
+      color: var(--gold-dim);
+      margin-bottom: 12px;
+    }
+    .secret-text {
+      font-family: 'Almendra Display', serif;
+      font-size: clamp(1.1rem, 3vw, 1.6rem);
+      color: var(--gold-bright);
+      letter-spacing: 0.1em;
+      line-height: 1.4;
+    }
+
+    /* Player name input */
+    .hall-of-fame {
+      animation: fadeInUp 1s ease 1.1s forwards;
+      opacity: 0;
+      margin-bottom: 32px;
+    }
+    .hall-of-fame label {
+      display: block;
+      font-size: 0.7rem;
+      letter-spacing: 0.4em;
+      text-transform: uppercase;
+      color: var(--gold-dim);
+      margin-bottom: 10px;
+    }
+    .name-row {
+      display: flex;
+      gap: 10px;
+      max-width: 400px;
+      margin: 0 auto;
+    }
+    .name-input {
+      flex: 1;
+      padding: 14px 18px;
+      font-family: 'Almendra', serif;
+      font-size: 1rem;
+      background: rgba(255,255,255,0.07);
+      border: 2px solid var(--gold-dim);
+      border-radius: 8px;
+      color: var(--text);
+      transition: border-color 0.3s;
+      letter-spacing: 0.1em;
+    }
+    .name-input:focus { outline: none; border-color: var(--gold); }
+    .name-btn {
+      font-family: 'Almendra', serif;
+      letter-spacing: 0.15em;
+      background: var(--gold-dim);
+      border: none;
+      color: var(--text);
+      padding: 14px 22px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.3s;
+    }
+    .name-btn:hover { background: var(--gold); color: var(--stone); }
+
+    .name-saved {
+      color: #7dc96e;
+      font-size: 0.85rem;
+      margin-top: 10px;
+      min-height: 20px;
+    }
+
+    /* Winners list */
+    .winners-list {
+      max-width: 400px;
+      margin: 0 auto 32px;
+      animation: fadeInUp 1s ease 1.2s forwards;
+      opacity: 0;
+    }
+    .winners-list h3 {
+      font-family: 'Almendra', serif;
+      font-size: 0.75rem;
+      letter-spacing: 0.4em;
+      text-transform: uppercase;
+      color: var(--gold-dim);
+      margin-bottom: 14px;
+    }
+    .winner-entry {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      background: rgba(201,168,76,0.05);
+      border: 1px solid rgba(201,168,76,0.15);
+      border-radius: 6px;
+      margin-bottom: 6px;
+      font-size: 0.95rem;
+    }
+    .winner-rank { color: var(--gold); font-family: 'Almendra', serif; }
+    .winner-name { color: var(--text); }
+    .winner-time { color: var(--gold-dim); font-size: 0.8rem; }
+
+    .back-btn {
+      font-family: 'Almendra', serif;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      background: transparent;
+      border: 2px solid var(--gold-dim);
+      color: var(--gold-dim);
+      padding: 12px 32px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      text-decoration: none;
+      display: inline-block;
+      transition: all 0.3s;
+      animation: fadeInUp 1s ease 1.3s forwards;
+      opacity: 0;
+    }
+    .back-btn:hover { border-color: var(--gold); color: var(--gold-bright); }
+
+    /* Confetti */
+    .confetti-piece {
+      position: fixed;
+      border-radius: 2px;
+      animation: confettiFall linear forwards;
+      z-index: 2;
+      pointer-events: none;
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="rays"></div>
+  <div class="center-glow"></div>
+
+  <div class="main">
+    <div class="trophy">🏆</div>
+    <div class="victory-eyebrow">The Temple Bows Before You</div>
+    <h1 class="victory-title">YOU</h1>
+    <h2 class="victory-sub">DID IT.</h2>
+
+    <div class="divider"></div>
+
+    <p class="victory-message">
+      Against all odds, through riddles, quests, and trials, you have conquered every chamber of the
+      <b>Temple Hunt</b>. The ancient treasure is yours. You are a true legend.
+    </p>
+
+    <!-- SECRET MESSAGE / TREASURE REVEAL — Edit this -->
+    <div class="secret-box">
+      <div class="secret-label">⚑ The Ancient Treasure</div>
+      <div class="secret-text" id="treasureText">
+        🎉 [YOUR FINAL PRIZE OR SECRET MESSAGE GOES HERE] 🎉
+      </div>
+    </div>
+
+    <!-- Hall of Fame -->
+    <div class="hall-of-fame">
+      <label>✦ Add Your Name to the Hall of Fame</label>
+      <div class="name-row">
+        <input type="text" class="name-input" id="nameInput" placeholder="Your name..." maxlength="30">
+        <button class="name-btn" onclick="saveName()">Claim Glory</button>
+      </div>
+      <div class="name-saved" id="nameSaved"></div>
+    </div>
+
+    <!-- Winners list -->
+    <div class="winners-list" id="winnersList" style="display:none">
+      <h3>⚑ Hall of Fame — Champions</h3>
+      <div id="winnersContainer"></div>
+    </div>
+
+    <a href="index.html" class="back-btn">← Return to Temple</a>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'templeHunt_progress';
+    const WINNERS_KEY = 'templeHunt_winners';
+
+    // Mark all stages complete
+    try { localStorage.setItem(STORAGE_KEY, '10'); } catch {}
+
+    // Launch confetti on load
+    window.addEventListener('load', () => {
+      setTimeout(launchConfetti, 600);
+      loadWinners();
+    });
+
+    function launchConfetti() {
+      const colors = ['#f0c040', '#c44a1a', '#2d4a1e', '#c9a84c', '#e8d5a0', '#ffffff'];
+      for (let i = 0; i < 100; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti-piece';
+        el.style.left = Math.random() * 100 + 'vw';
+        el.style.background = colors[Math.floor(Math.random() * colors.length)];
+        el.style.animationDuration = (Math.random() * 3 + 2) + 's';
+        el.style.animationDelay = (Math.random() * 3) + 's';
+        el.style.width = (Math.random() * 10 + 4) + 'px';
+        el.style.height = (Math.random() * 10 + 4) + 'px';
+        el.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 6000);
+      }
+    }
+
+    function saveName() {
+      const name = document.getElementById('nameInput').value.trim();
+      if (!name) return;
+      const savedEl = document.getElementById('nameSaved');
+      try {
+        const winners = JSON.parse(localStorage.getItem(WINNERS_KEY) || '[]');
+        winners.unshift({ name, time: new Date().toLocaleDateString() });
+        if (winners.length > 10) winners.pop();
+        localStorage.setItem(WINNERS_KEY, JSON.stringify(winners));
+        document.getElementById('nameInput').value = '';
+        savedEl.textContent = `✓ ${name} has been enshrined in the Hall of Fame!`;
+        setTimeout(() => { savedEl.textContent = ''; }, 3000);
+        loadWinners();
+        launchConfetti();
+      } catch { savedEl.textContent = 'Could not save name.'; }
+    }
+
+    function loadWinners() {
+      try {
+        const winners = JSON.parse(localStorage.getItem(WINNERS_KEY) || '[]');
+        const list = document.getElementById('winnersList');
+        const container = document.getElementById('winnersContainer');
+        if (winners.length === 0) { list.style.display = 'none'; return; }
+        list.style.display = 'block';
+        container.innerHTML = winners.map((w, i) => `
+          <div class="winner-entry">
+            <span class="winner-rank">${['🥇','🥈','🥉'][i] || `#${i+1}`}</span>
+            <span class="winner-name">${w.name}</span>
+            <span class="winner-time">${w.time}</span>
+          </div>
+        `).join('');
+      } catch {}
+    }
+  </script>
+</body>
+</html>

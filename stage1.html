@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stage 1 — Temple Hunt</title>
+  <link href="https://fonts.googleapis.com/css2?family=Almendra:wght@400;700&family=Almendra+Display&family=Cinzel:wght@400;700;900&family=Crimson+Pro:ital,wght@0,300;0,600;1,300&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --gold: #c9a84c;
+      --gold-bright: #f0c040;
+      --gold-dim: #7a5c1e;
+      --stone: #1a1410;
+      --stone-mid: #2e2318;
+      --stone-light: #4a3828;
+      --ember: #c44a1a;
+      --ember-dim: #7a2a0a;
+      --moss: #2d4a1e;
+      --text: #e8d5a0;
+      --error-red: #d44a1a;
+      --crack: #0d0a06;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Cinzel', serif;
+      background: var(--stone);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* ── Deep jungle background ── */
+    .bg {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 20% 50%, rgba(45,74,30,0.25) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 30%, rgba(45,74,30,0.15) 0%, transparent 40%),
+        radial-gradient(ellipse at 50% 100%, rgba(196,74,26,0.08) 0%, transparent 50%),
+        linear-gradient(180deg, #0d0a06 0%, #1a1410 30%, #2e2318 70%, #1a1410 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Stone texture */
+    .bg::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='500' height='500'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.55' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='500' height='500' filter='url(%23n)' opacity='0.07'/%3E%3C/svg%3E");
+      opacity: 0.8;
+    }
+
+    /* ── Torches fixed corners ── */
+    .torch {
+      position: fixed;
+      font-size: 2rem;
+      z-index: 5;
+      animation: torchFlicker 0.12s ease-in-out infinite alternate;
+      filter: drop-shadow(0 0 14px rgba(196,74,26,0.9));
+    }
+    .torch-tl { top: 24px; left: 24px; }
+    .torch-tr { top: 24px; right: 24px; animation-delay: 0.06s; }
+    @keyframes torchFlicker {
+      0%   { opacity: 0.82; transform: scale(1)    rotate(-2deg); filter: drop-shadow(0 0 10px rgba(196,74,26,0.7)); }
+      100% { opacity: 1;    transform: scale(1.08) rotate(2deg);  filter: drop-shadow(0 0 22px rgba(255,140,50,1)); }
+    }
+
+    /* Torch light pools on wall */
+    .torch-light {
+      position: fixed;
+      width: 220px; height: 220px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 1;
+      animation: lightPulse 0.12s ease-in-out infinite alternate;
+    }
+    .torch-light.left  { top: -60px; left: -60px;  background: radial-gradient(circle, rgba(196,74,26,0.18) 0%, transparent 70%); }
+    .torch-light.right { top: -60px; right: -60px; background: radial-gradient(circle, rgba(196,74,26,0.18) 0%, transparent 70%); }
+    @keyframes lightPulse {
+      0%   { transform: scale(1);    opacity: 0.7; }
+      100% { transform: scale(1.15); opacity: 1;   }
+    }
+
+    /* ── Vines ── */
+    .vines {
+      position: fixed; inset: 0;
+      pointer-events: none; z-index: 2; overflow: hidden;
+    }
+    .vine {
+      position: absolute;
+      width: 2px;
+      background: linear-gradient(to bottom, transparent, #2d4a1e 40%, #1e3214 80%, transparent);
+      opacity: 0.35;
+      animation: vineSway 9s ease-in-out infinite;
+    }
+    .vine::after {
+      content: '🌿';
+      position: absolute;
+      font-size: 1rem;
+      bottom: 10%;
+      left: -8px;
+      opacity: 0.5;
+    }
+    .vine:nth-child(1) { left: 3%;   height: 55%; top: -5%;  animation-delay: 0s;   }
+    .vine:nth-child(2) { left: 8%;   height: 35%; top: 25%;  animation-delay: 1.5s; }
+    .vine:nth-child(3) { right: 4%;  height: 60%; top: -8%;  animation-delay: 0.8s; }
+    .vine:nth-child(4) { right: 10%; height: 30%; top: 35%;  animation-delay: 2.2s; }
+    @keyframes vineSway {
+      0%,100% { transform: rotate(-2.5deg); }
+      50%      { transform: rotate(2.5deg);  }
+    }
+
+    /* ── Floating embers ── */
+    .ember-particle {
+      position: fixed;
+      width: 3px; height: 3px;
+      border-radius: 50%;
+      background: var(--ember);
+      pointer-events: none;
+      z-index: 3;
+      animation: emberRise linear infinite;
+      opacity: 0;
+    }
+    @keyframes emberRise {
+      0%   { transform: translateY(0)     translateX(0)   scale(1);   opacity: 0;   }
+      15%  { opacity: 0.8; }
+      80%  { opacity: 0.4; }
+      100% { transform: translateY(-80px) translateX(20px) scale(0.3); opacity: 0; }
+    }
+
+    /* ── BACK LINK ── */
+    .back-link {
+      position: fixed;
+      top: 18px; left: 70px;
+      font-family: 'Almendra', serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.2em;
+      color: var(--gold-dim);
+      text-decoration: none;
+      text-transform: uppercase;
+      z-index: 50;
+      transition: color 0.3s;
+    }
+    .back-link:hover { color: var(--gold-bright); }
+
+    /* ── MAIN ── */
+    .main {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 70px 20px 100px;
+      gap: 28px;
+    }
+
+    /* ── STONE TABLET ERROR CARD ── */
+    .error-tablet {
+      width: min(680px, 95vw);
+      position: relative;
+    }
+
+    /* Cracked stone border SVG frame */
+    .tablet-frame {
+      position: relative;
+      background:
+        linear-gradient(135deg, #2a1f0e, #1a1208, #2e2318, #1a1208);
+      border: 3px solid var(--gold-dim);
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow:
+        0 0 0 1px #0d0a06,
+        0 0 0 6px rgba(26,20,16,0.8),
+        0 0 40px rgba(196,74,26,0.2),
+        0 8px 60px rgba(0,0,0,0.8),
+        inset 0 0 60px rgba(0,0,0,0.5);
+    }
+
+    /* Worn stone cracks overlay */
+    .tablet-frame::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(23deg,  transparent 48%, rgba(0,0,0,0.4) 49%, rgba(0,0,0,0.4) 51%, transparent 52%),
+        linear-gradient(167deg, transparent 62%, rgba(0,0,0,0.3) 63%, rgba(0,0,0,0.3) 64%, transparent 65%),
+        linear-gradient(78deg,  transparent 30%, rgba(0,0,0,0.25) 31%, rgba(0,0,0,0.25) 32%, transparent 33%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Moss patches at corners */
+    .tablet-frame::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 0% 0%,   rgba(45,74,30,0.35) 0%, transparent 35%),
+        radial-gradient(ellipse at 100% 100%, rgba(45,74,30,0.25) 0%, transparent 30%),
+        radial-gradient(ellipse at 0% 100%,  rgba(45,74,30,0.2)  0%, transparent 25%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Gold corner runes */
+    .corner {
+      position: absolute;
+      width: 28px; height: 28px;
+      z-index: 4;
+      opacity: 0.7;
+    }
+    .corner::before, .corner::after {
+      content: '';
+      position: absolute;
+      background: var(--gold-dim);
+    }
+    .corner::before { width: 100%; height: 2px; top: 0; left: 0; }
+    .corner::after  { width: 2px; height: 100%; top: 0; left: 0; }
+    .corner.tl { top: 8px;  left: 8px;  }
+    .corner.tr { top: 8px;  right: 8px; transform: scaleX(-1); }
+    .corner.bl { bottom: 8px; left: 8px;  transform: scaleY(-1); }
+    .corner.br { bottom: 8px; right: 8px; transform: scale(-1); }
+
+    /* Tablet header — carved stone banner */
+    .tablet-header {
+      position: relative;
+      z-index: 3;
+      background: linear-gradient(180deg, rgba(196,74,26,0.15) 0%, rgba(196,74,26,0.05) 100%);
+      border-bottom: 2px solid rgba(201,168,76,0.2);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      letter-spacing: 0.35em;
+      color: var(--gold-dim);
+      text-transform: uppercase;
+    }
+    .header-rune { font-size: 1rem; opacity: 0.5; }
+
+    /* Tablet body */
+    .tablet-body {
+      position: relative;
+      z-index: 3;
+      padding: 40px 44px 36px;
+      text-align: center;
+    }
+
+    /* Skull idol */
+    .idol {
+      font-size: 4.5rem;
+      display: block;
+      margin-bottom: 18px;
+      filter: drop-shadow(0 0 16px rgba(196,74,26,0.8)) drop-shadow(0 4px 8px rgba(0,0,0,0.8));
+      animation: idolPulse 4s ease-in-out infinite;
+    }
+    @keyframes idolPulse {
+      0%,100% { transform: scale(1) rotate(0deg);     filter: drop-shadow(0 0 12px rgba(196,74,26,0.7)) drop-shadow(0 4px 8px rgba(0,0,0,0.8)); }
+      25%      { transform: scale(1.04) rotate(-1deg); filter: drop-shadow(0 0 24px rgba(255,100,40,1))  drop-shadow(0 4px 8px rgba(0,0,0,0.8)); }
+      75%      { transform: scale(1.02) rotate(1deg);  filter: drop-shadow(0 0 18px rgba(196,74,26,0.9)) drop-shadow(0 4px 8px rgba(0,0,0,0.8)); }
+    }
+
+    /* Carved error code */
+    .carved-code {
+      font-family: 'Cinzel', serif;
+      font-weight: 900;
+      font-size: clamp(2.8rem, 9vw, 5rem);
+      color: var(--ember);
+      letter-spacing: 0.06em;
+      line-height: 1;
+      margin-bottom: 6px;
+      text-shadow:
+        0 0 20px rgba(196,74,26,0.9),
+        0 0 50px rgba(196,74,26,0.4),
+        2px 3px 0px #0d0a06,
+        4px 6px 0px rgba(0,0,0,0.5);
+      animation: carvePulse 3s ease-in-out infinite;
+      position: relative;
+    }
+    /* Glitch — ember flicker not digital */
+    @keyframes carvePulse {
+      0%,100% { text-shadow: 0 0 20px rgba(196,74,26,0.9), 0 0 50px rgba(196,74,26,0.4), 2px 3px 0 #0d0a06, 4px 6px 0 rgba(0,0,0,0.5); }
+      50%      { text-shadow: 0 0 30px rgba(255,120,50,1),  0 0 80px rgba(196,74,26,0.6), 2px 3px 0 #0d0a06, 4px 6px 0 rgba(0,0,0,0.5); }
+    }
+
+    .carved-subtitle {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(1rem, 2.8vw, 1.4rem);
+      font-weight: 400;
+      color: #c87a5a;
+      letter-spacing: 0.12em;
+      margin-bottom: 28px;
+    }
+
+    /* Stone divider with rune symbols */
+    .rune-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0 0 24px;
+      opacity: 0.5;
+    }
+    .rune-divider::before, .rune-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--gold-dim));
+    }
+    .rune-divider::after { background: linear-gradient(to left, transparent, var(--gold-dim)); }
+    .rune-symbols { font-size: 0.7rem; letter-spacing: 0.4em; color: var(--gold-dim); white-space: nowrap; }
+
+    /* Inscribed ancient messages */
+    .inscription {
+      font-family: 'Crimson Pro', serif;
+      font-style: italic;
+      font-size: clamp(0.9rem, 2vw, 1.05rem);
+      line-height: 1.9;
+      color: var(--text);
+      opacity: 0.75;
+      margin-bottom: 6px;
+    }
+    .inscription.warn  { color: #d4914a; opacity: 0.9; font-style: normal; font-weight: 600; }
+    .inscription.clue  { color: var(--gold-dim); font-size: 0.88rem; margin-top: 10px; }
+
+    /* Progress — crumbling stone bar */
+    .ruin-progress {
+      margin: 22px 0 8px;
+    }
+    .ruin-progress-label {
+      font-family: 'Crimson Pro', serif;
+      font-size: 0.78rem;
+      color: var(--gold-dim);
+      letter-spacing: 0.15em;
+      margin-bottom: 8px;
+      text-align: left;
+    }
+    .ruin-track {
+      height: 10px;
+      background: #0d0a06;
+      border: 1px solid var(--gold-dim);
+      border-radius: 2px;
+      overflow: hidden;
+      position: relative;
+    }
+    /* Brick-like segments */
+    .ruin-track::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        90deg,
+        transparent,
+        transparent 18px,
+        rgba(0,0,0,0.4) 18px,
+        rgba(0,0,0,0.4) 20px
+      );
+      z-index: 2;
+    }
+    .ruin-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--ember-dim), var(--ember), #ff6a2a);
+      width: 0%;
+      animation: ruinLoad 5s ease forwards;
+      box-shadow: 0 0 10px rgba(196,74,26,0.6);
+      position: relative;
+    }
+    @keyframes ruinLoad {
+      0%  { width: 0%; }
+      35% { width: 61%; }
+      55% { width: 61%; }
+      80% { width: 88%; }
+      95% { width: 88%; }
+      100%{ width: 100%; }
+    }
+
+    /* ── ANSWER SECTION ── */
+    .answer-stone {
+      width: min(680px, 95vw);
+      background: linear-gradient(135deg, #2a1f0e, #1a1208);
+      border: 2px solid var(--gold-dim);
+      border-radius: 6px;
+      padding: 28px 36px;
+      box-shadow:
+        0 0 0 1px #0d0a06,
+        0 0 30px rgba(201,168,76,0.08),
+        inset 0 0 30px rgba(0,0,0,0.4);
+      position: relative;
+    }
+
+    /* Corner ornaments */
+    .answer-stone .corner { opacity: 0.5; }
+
+    .answer-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .stage-chip {
+      background: var(--ember-dim);
+      color: #d4914a;
+      font-family: 'Cinzel', serif;
+      font-size: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 2px;
+      border: 1px solid var(--ember-dim);
+    }
+    .answer-title {
+      font-family: 'Almendra Display', serif;
+      color: var(--gold-bright);
+      font-size: 1.05rem;
+      letter-spacing: 0.06em;
+    }
+
+    .answer-label {
+      font-family: 'Cinzel', serif;
+      font-size: 0.65rem;
+      letter-spacing: 0.4em;
+      text-transform: uppercase;
+      color: var(--gold-dim);
+      margin-bottom: 10px;
+    }
+
+    .answer-row { display: flex; gap: 10px; }
+
+    .answer-input {
+      flex: 1;
+      padding: 16px 20px;
+      font-family: 'Cinzel', serif;
+      font-size: 1.1rem;
+      letter-spacing: 0.3em;
+      background: rgba(0,0,0,0.4);
+      border: 2px solid var(--gold-dim);
+      border-radius: 4px;
+      color: var(--gold-bright);
+      transition: border-color 0.3s, box-shadow 0.3s;
+      text-align: center;
+    }
+    .answer-input:focus {
+      outline: none;
+      border-color: var(--gold);
+      box-shadow: 0 0 20px rgba(201,168,76,0.2), inset 0 0 10px rgba(201,168,76,0.05);
+    }
+    .answer-input::placeholder { color: #4a3828; letter-spacing: 0.2em; }
+
+    .submit-btn {
+      font-family: 'Cinzel', serif;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      background: linear-gradient(135deg, var(--ember-dim), var(--ember));
+      border: 1px solid var(--ember);
+      color: var(--text);
+      padding: 16px 24px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      transition: all 0.3s;
+      white-space: nowrap;
+      box-shadow: 0 0 12px rgba(196,74,26,0.3);
+    }
+    .submit-btn:hover {
+      background: linear-gradient(135deg, var(--ember), #ff6a2a);
+      box-shadow: 0 0 24px rgba(196,74,26,0.6);
+      transform: translateY(-1px);
+    }
+
+    .feedback {
+      margin-top: 12px;
+      font-family: 'Crimson Pro', serif;
+      font-style: italic;
+      font-size: 0.95rem;
+      min-height: 22px;
+    }
+    .feedback.error   { color: #d44a1a; }
+    .feedback.success { color: #7dc96e; }
+
+    /* ── SUCCESS OVERLAY ── */
+    .success-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.93);
+      z-index: 200;
+      align-items: center; justify-content: center;
+      flex-direction: column; text-align: center;
+      padding: 40px;
+    }
+    .success-overlay.active { display: flex; }
+
+    .success-icon {
+      font-size: 5rem; margin-bottom: 16px;
+      animation: successBounce 0.6s cubic-bezier(0.175,0.885,0.32,1.275);
+      filter: drop-shadow(0 0 24px rgba(201,168,76,0.7));
+    }
+    @keyframes successBounce {
+      0%  { transform: scale(0) rotate(-10deg); }
+      70% { transform: scale(1.2) rotate(3deg);  }
+      100%{ transform: scale(1)  rotate(0deg);   }
+    }
+    .success-title {
+      font-family: 'Almendra Display', serif;
+      font-size: clamp(2rem, 6vw, 3.5rem);
+      color: var(--gold-bright);
+      text-shadow: 0 0 40px rgba(201,168,76,0.7);
+      margin-bottom: 10px;
+    }
+    .success-msg {
+      font-family: 'Crimson Pro', serif;
+      font-style: italic;
+      font-size: 1.1rem;
+      color: var(--text);
+      opacity: 0.8;
+      max-width: 440px;
+      margin-bottom: 30px;
+      line-height: 1.8;
+    }
+    .code-wrap {
+      margin-bottom: 32px;
+    }
+    .code-label {
+      font-family: 'Cinzel', serif;
+      font-size: 0.65rem;
+      letter-spacing: 0.45em;
+      text-transform: uppercase;
+      color: var(--gold-dim);
+      margin-bottom: 10px;
+    }
+    .unlock-code {
+      font-family: 'Almendra Display', serif;
+      font-size: clamp(2rem, 7vw, 3rem);
+      color: var(--gold-bright);
+      background: rgba(201,168,76,0.07);
+      border: 2px solid var(--gold);
+      border-radius: 6px;
+      padding: 18px 52px;
+      letter-spacing: 0.35em;
+      box-shadow: 0 0 40px rgba(201,168,76,0.25), inset 0 0 20px rgba(201,168,76,0.05);
+    }
+    .back-hub-btn {
+      font-family: 'Cinzel', serif;
+      font-weight: 700;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      background: transparent;
+      border: 2px solid var(--gold);
+      color: var(--gold-bright);
+      padding: 14px 40px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      text-decoration: none;
+      transition: all 0.3s;
+    }
+    .back-hub-btn:hover { background: var(--gold); color: var(--stone); }
+
+    /* Confetti */
+    .confetti-piece {
+      position: fixed; border-radius: 2px;
+      animation: confettiFall linear forwards;
+      z-index: 201; pointer-events: none;
+    }
+    @keyframes confettiFall {
+      0%   { transform: translateY(-10px) rotate(0deg);   opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+
+    /* ── MARQUEE ── */
+    .marquee-wrap {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: rgba(13,10,6,0.97);
+      border-top: 1px solid var(--ember-dim);
+      overflow: hidden; z-index: 10; padding: 7px 0;
+    }
+    .marquee {
+      display: flex; white-space: nowrap;
+      animation: marquee 28s linear infinite;
+      font-size: 0.68rem;
+      letter-spacing: 0.3em;
+      color: var(--ember-dim);
+      font-family: 'Cinzel', serif;
+    }
+    .marquee span { padding: 0 48px; }
+    @keyframes marquee {
+      from { transform: translateX(0); }
+      to   { transform: translateX(-50%); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bg"></div>
+
+  <!-- Torch lights -->
+  <div class="torch-light left"></div>
+  <div class="torch-light right"></div>
+
+  <!-- Torches -->
+  <div class="torch torch-tl">🔥</div>
+  <div class="torch torch-tr">🔥</div>
+
+  <!-- Vines -->
+  <div class="vines">
+    <div class="vine"></div>
+    <div class="vine"></div>
+    <div class="vine"></div>
+    <div class="vine"></div>
+  </div>
+
+  <a href="index.html" class="back-link">🏛 Temple Map</a>
+
+  <div class="main">
+
+    <!-- STONE TABLET ERROR -->
+    <div class="error-tablet">
+      <div class="tablet-frame">
+        <div class="corner tl"></div>
+        <div class="corner tr"></div>
+        <div class="corner bl"></div>
+        <div class="corner br"></div>
+
+        <div class="tablet-header">
+          <span class="header-rune">𓂀</span>
+          <span>Temple Hunt · Ancient Record · Stage I</span>
+          <span class="header-rune">𓆙</span>
+        </div>
+
+        <div class="tablet-body">
+          <span class="idol">💀</span>
+          <div class="carved-code">ERROR 3669</div>
+          <div class="carved-subtitle">Treasure Not Found</div>
+
+          <div class="rune-divider">
+            <span class="rune-symbols">◆ ᚱ ᚢ ᚾ ◆</span>
+          </div>
+
+          <p class="inscription warn">⚠ The Idol's curse has corrupted the treasure vault.</p>
+          <p class="inscription">The ancient map has shattered. The path is lost.</p>
+          <p class="inscription">Only a worthy challenger may break the seal —</p>
+          <p class="inscription">complete all ten trials and claim what was hidden.</p>
+
+          <div class="ruin-progress">
+            <div class="ruin-progress-label">Vault recovery: interrupted</div>
+            <div class="ruin-track">
+              <div class="ruin-fill"></div>
+            </div>
+          </div>
+
+          <p class="inscription clue">◆ The code that unlocks this gate is etched before you. ◆</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANSWER STONE -->
+    <div class="answer-stone">
+      <div class="corner tl"></div>
+      <div class="corner tr"></div>
+      <div class="corner bl"></div>
+      <div class="corner br"></div>
+
+      <div class="answer-header">
+        <div class="stage-chip">Stage 1 of 10</div>
+        <div class="answer-title">Inscribe the Error Code</div>
+      </div>
+
+      <div class="answer-label">Your Answer</div>
+      <div class="answer-row">
+        <input type="text" class="answer-input" id="answerInput" placeholder="· · · ·" autocomplete="off" maxlength="10">
+        <button class="submit-btn" onclick="checkAnswer()">Inscribe ▶</button>
+      </div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+
+  </div>
+
+  <!-- Marquee -->
+  <div class="marquee-wrap">
+    <div class="marquee">
+      <span>𓂀 ERROR 3669 ◆ THE TREASURE IS LOST ◆ BREAK THE SEAL ◆ TEN TRIALS AWAIT ◆ ONLY THE WORTHY SHALL PASS ◆ TEMPLE HUNT ◆</span>
+      <span>𓂀 ERROR 3669 ◆ THE TREASURE IS LOST ◆ BREAK THE SEAL ◆ TEN TRIALS AWAIT ◆ ONLY THE WORTHY SHALL PASS ◆ TEMPLE HUNT ◆</span>
+    </div>
+  </div>
+
+  <!-- Success Overlay -->
+  <div class="success-overlay" id="successOverlay">
+    <div class="success-icon">🔓</div>
+    <h2 class="success-title">The Seal is Broken!</h2>
+    <p class="success-msg">
+      The idol trembles. The first gate swings open.<br>
+      Your hunt has truly begun.
+    </p>
+    <a href="stage2.html" class="back-hub-btn" onclick="markComplete()" style="margin-bottom:16px;">Proceed to Stage 2 →</a>
+    <a href="index.html" onclick="markComplete()" style="font-family:'Cinzel',serif;font-size:0.7rem;letter-spacing:0.3em;color:var(--gold-dim);text-decoration:none;text-transform:uppercase;margin-top:4px;transition:color 0.3s;" onmouseover="this.style.color='var(--gold-bright)'" onmouseout="this.style.color='var(--gold-dim)'">← Return to Temple Map</a>
+  </div>
+
+  <script>
+    const STAGE_INDEX = 0;
+    const CORRECT_ANSWER = '3669';
+    const STORAGE_KEY = 'templeHunt_progress';
+
+    // Spawn ember particles near torches
+    function spawnEmbers() {
+      const positions = [{ left: '3%', top: '24px' }, { left: '96%', top: '24px' }];
+      positions.forEach(pos => {
+        for (let i = 0; i < 6; i++) {
+          const e = document.createElement('div');
+          e.className = 'ember-particle';
+          e.style.left = pos.left;
+          e.style.top = pos.top;
+          e.style.animationDuration = (Math.random() * 2 + 1.5) + 's';
+          e.style.animationDelay = (Math.random() * 3) + 's';
+          e.style.width = e.style.height = (Math.random() * 3 + 1.5) + 'px';
+          document.body.appendChild(e);
+        }
+      });
+    }
+
+    function checkAnswer() {
+      const input = document.getElementById('answerInput').value.trim();
+      const feedback = document.getElementById('feedback');
+
+      if (input === CORRECT_ANSWER) {
+        feedback.textContent = '';
+        launchConfetti();
+        setTimeout(() => {
+          document.getElementById('successOverlay').classList.add('active');
+        }, 350);
+      } else {
+        feedback.className = 'feedback error';
+        feedback.textContent = '⚠ The idol rejects your offering. That is not the sacred code.';
+        document.getElementById('answerInput').style.borderColor = '#d44a1a';
+        setTimeout(() => {
+          document.getElementById('answerInput').style.borderColor = '';
+          feedback.textContent = '';
+        }, 2800);
+      }
+    }
+
+    function markComplete() {
+      try {
+        const current = parseInt(localStorage.getItem(STORAGE_KEY) || '0');
+        if (current <= STAGE_INDEX) localStorage.setItem(STORAGE_KEY, STAGE_INDEX + 1);
+      } catch {}
+    }
+
+    function launchConfetti() {
+      const colors = ['#f0c040', '#c44a1a', '#c9a84c', '#e8d5a0', '#ff6a2a', '#2d4a1e'];
+      for (let i = 0; i < 70; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti-piece';
+        el.style.left = Math.random() * 100 + 'vw';
+        el.style.background = colors[Math.floor(Math.random() * colors.length)];
+        el.style.animationDuration = (Math.random() * 2.5 + 1.5) + 's';
+        el.style.animationDelay = (Math.random() * 0.6) + 's';
+        el.style.width = (Math.random() * 9 + 4) + 'px';
+        el.style.height = (Math.random() * 9 + 4) + 'px';
+        el.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 5000);
+      }
+    }
+
+    document.getElementById('answerInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') checkAnswer();
+    });
+
+    spawnEmbers();
+  </script>
+</body>
+</html>
